@@ -1,0 +1,11 @@
+name: SW Factory
+
+on: workflow_dispatch
+
+jobs:
+  orchestrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Factory Triggered
+        run: echo "SW Factory started by n8n at $(date)"

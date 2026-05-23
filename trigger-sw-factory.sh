@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash 
 #
 # trigger-sw-factory.sh
 # Single-file injection script to trigger the Software Factory (SW Factory) workflow

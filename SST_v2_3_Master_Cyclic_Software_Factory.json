@@ -122,29 +122,32 @@
     },
     {
       "parameters": {
-        "dataType": "string",
-        "value1": "={{ $json.layer_phase_name }}",
         "rules": {
-          "rules": [
+          "values": [
             {
-              "value2": "GOVERNANCE",
-              "output": 0
+              "value1": "={{ $json.layer_phase_name }}",
+              "operation": "equal",
+              "value2": "GOVERNANCE"
             },
             {
-              "value2": "INGEST",
-              "output": 0
+              "value1": "={{ $json.layer_phase_name }}",
+              "operation": "equal",
+              "value2": "INGEST"
             },
             {
-              "value2": "GENERATION",
-              "output": 1
+              "value1": "={{ $json.layer_phase_name }}",
+              "operation": "equal",
+              "value2": "GENERATION"
             },
             {
-              "value2": "VERIFICATION",
-              "output": 2
+              "value1": "={{ $json.layer_phase_name }}",
+              "operation": "equal",
+              "value2": "VERIFICATION"
             },
             {
-              "value2": "AUDIT",
-              "output": 3
+              "value1": "={{ $json.layer_phase_name }}",
+              "operation": "equal",
+              "value2": "AUDIT"
             }
           ]
         },
@@ -153,7 +156,7 @@
       "id": "v23-node-phase-router",
       "name": "Phase Router Engine",
       "type": "n8n-nodes-base.switch",
-      "typeVersion": 3,
+      "typeVersion": 1,
       "position": [
         880,
         220
@@ -192,7 +195,7 @@
       "typeVersion": 4.1,
       "position": [
         1140,
-        160
+        180
       ]
     },
     {
@@ -212,7 +215,7 @@
       "typeVersion": 4.1,
       "position": [
         1140,
-        280
+        320
       ]
     },
     {
@@ -230,7 +233,7 @@
       "typeVersion": 4.1,
       "position": [
         1140,
-        400
+        460
       ]
     },
     {
@@ -481,6 +484,13 @@
     },
     "Phase Router Engine": {
       "main": [
+        [
+          {
+            "node": "Execute Phase A Governance",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Execute Phase A Governance",

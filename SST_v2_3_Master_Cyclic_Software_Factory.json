@@ -1,0 +1,496 @@
+{
+  "name": "SST_v2.3_Master_Cyclic_Software_Factory",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sst-factory-ingest",
+        "options": {}
+      },
+      "id": "1d8b8e0a-bf1c-4395-8bc2-a1348123fa01",
+      "name": "Webhook Ingest",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "specification",
+              "value": "={{ $json.body.specification }}"
+            }
+          ],
+          "number": [
+            {
+              "name": "current_step",
+              "value": 1
+            },
+            {
+              "name": "retry_count",
+              "value": 0
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2b7c9e1b-cf2d-5406-9cd3-b2459234fb02",
+      "name": "Initialize Factory State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const stepMap = {\n  1: { phase: \"A\", name: \"L1 UI Spec Upload Panel Ingestion\", type: \"governance\" },\n  2: { phase: \"A\", name: \"L1 UI Build Dashboard Telemetry Init\", type: \"governance\" },\n  3: { phase: \"A\", name: \"L1 UI Fault Inspection Portal Alignment\", type: \"governance\" },\n  4: { phase: \"A\", name: \"L1 UI Deployment Target Mapping\", type: \"governance\" },\n  5: { phase: \"A\", name: \"Normalize Specification Canvas Array\", type: \"governance\" },\n  6: { phase: \"A\", name: \"Retrieve Active Governance Registry\", type: \"governance\" },\n  7: { phase: \"A\", name: \"Validate Structural Boundaries\", type: \"governance\" },\n  8: { phase: \"A\", name: \"Enforce Governance Pre-flight Verification\", type: \"governance\" },\n  9: { phase: \"B\", name: \"Assemble Prompt Engineering Mechanics\", type: \"generation\" },\n  10: { phase: \"B\", name: \"Preserve Output File Contract Matrix\", type: \"generation\" },\n  11: { phase: \"B\", name: \"Generate Candidate Code Bundles (Sonnet)\", type: \"generation\" },\n  12: { phase: \"B\", name: \"Support Secondary Model Validation Passes\", type: \"generation\" },\n  13: { phase: \"B\", name: \"Resolve Multi-Model Discrepancies\", type: \"generation\" },\n  14: { phase: \"C\", name: \"Write Structural Candidate Files to Disk\", type: \"verification\" },\n  15: { phase: \"C\", name: \"Protect Target Directory Access Paths\", type: \"verification\" },\n  16: { phase: \"C\", name: \"Execute Rigid Local Container Syntax Linting\", type: \"verification\" },\n  17: { phase: \"D\", name: \"L14 Self-Audit Behavioral Verification\", type: \"audit\" }\n};\n\nconst currentStep = item.json.current_step || 1;\nitem.json.step_meta = stepMap[currentStep] || { phase: \"UNKNOWN\", name: \"OUT_OF_BOUNDS\", type: \"END\" };\nreturn item;"
+      },
+      "id": "3c8d0f2c-df3e-6517-ad44-c3560345fc03",
+      "name": "Dynamic Step Resolver",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.step_meta.type }}",
+              "value2": "governance"
+            }
+          ]
+        },
+        "outputs": {
+          "string": [
+            {
+              "displayName": "Governance",
+              "value1": "={{ $json.step_meta.type }}",
+              "value2": "governance"
+            },
+            {
+              "displayName": "Generation",
+              "value1": "={{ $json.step_meta.type }}",
+              "value2": "generation"
+            },
+            {
+              "displayName": "Verification",
+              "value1": "={{ $json.step_meta.type }}",
+              "value2": "verification"
+            },
+            {
+              "displayName": "Audit",
+              "value1": "={{ $json.step_meta.type }}",
+              "value2": "audit"
+            }
+          ]
+        }
+      },
+      "id": "4d9e1a3d-ef4f-7628-be55-d4671456fd04",
+      "name": "Phase Router Engine",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        750,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/governance/validate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"step\": {{ $json.current_step }},\n  \"name\": \"{{ $json.step_meta.name }}\",\n  \"specification\": {{ JSON.stringify($json.specification) }}\n}",
+        "options": {}
+      },
+      "id": "5e0f2b4e-0a5f-8739-cf66-e5782567fe05",
+      "name": "Phase A: Governance Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1020,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/generation/llm-consensus",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"step\": {{ $json.current_step }},\n  \"name\": \"{{ $json.step_meta.name }}\",\n  \"specification\": {{ JSON.stringify($json.specification) }},\n  \"error_context\": {{ JSON.stringify($json.error_context || null) }}\n}",
+        "options": {}
+      },
+      "id": "6a1a3b5f-1b6a-9840-da77-f6893678af06",
+      "name": "Phase B: Consensus Generation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1020,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/verification/sandbox-test",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"step\": {{ $json.current_step }},\n  \"name\": \"{{ $json.step_meta.name }}\",\n  \"code_bundle\": {{ JSON.stringify($json.code_bundle || null) }}\n}",
+        "options": {
+          "failOnHttpErrorState": false
+        }
+      },
+      "id": "7b2b4c6a-2c7b-0951-eb88-a7904789b077",
+      "name": "Phase C: Test & Path Verification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1020,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/audit/self-verify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"step\": {{ $json.current_step }},\n  \"blueprint_table\": \"L14_AUTHORITY\"\n}",
+        "options": {}
+      },
+      "id": "8c3c5d7b-3d8c-1a62-fc99-b8015890c088",
+      "name": "Phase D: L14 Self-Audit Gate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1020,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ea7b51c8-2b8d-4e96-bc31-0df046bc19bf",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "ba8c62d9-3c9e-5f07-cd42-1ef157cd2ac0",
+              "leftValue": "={{ $json.body.status }}",
+              "rightValue": "FAILED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9d4d6e8c-4e9d-2b73-0da0-c9126901d099",
+      "name": "Probe Assertion Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "error_context",
+              "value": "={{ $json.body.error_trace || 'Syntax Lint Execution Failure' }}"
+            }
+          ],
+          "number": [
+            {
+              "name": "current_step",
+              "value": 11
+            },
+            {
+              "name": "retry_count",
+              "value": "={{ $node[\"Initialize Factory State\"].json.retry_count + 1 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0e5e7f9d-5f0e-3c84-1eb1-da237012e100",
+      "name": "Double-Loop Fallback Routing",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1550,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "da6e8f0a-6f1f-4d95-2fc2-eb348123f111",
+              "leftValue": "={{ $json.current_step }}",
+              "rightValue": 17,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f6f8a0a-7f2f-5e06-3fc3-fc459234f222",
+      "name": "Terminal Step Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1550,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            {
+              "name": "current_step",
+              "value": "={{ $json.current_step + 1 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2a7a9b1b-8a3a-6f17-4fd4-0da60345f333",
+      "name": "Increment Loop Index",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "3b8b0c2c-9b4b-7f28-5fe5-1ea71456f444",
+      "name": "Compilation Complete",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Ingest": {
+      "main": [
+        [
+          {
+            "node": "Initialize Factory State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initialize Factory State": {
+      "main": [
+        [
+          {
+            "node": "Dynamic Step Resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dynamic Step Resolver": {
+      "main": [
+        [
+          {
+            "node": "Phase Router Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase Router Engine": {
+      "main": [
+        [
+          {
+            "node": "Phase A: Governance Engine",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Phase B: Consensus Generation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Phase C: Test & Path Verification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Phase D: L14 Self-Audit Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase A: Governance Engine": {
+      "main": [
+        [
+          {
+            "node": "Probe Assertion Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase B: Consensus Generation": {
+      "main": [
+        [
+          {
+            "node": "Probe Assertion Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase C: Test & Path Verification": {
+      "main": [
+        [
+          {
+            "node": "Probe Assertion Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phase D: L14 Self-Audit Gate": {
+      "main": [
+        [
+          {
+            "node": "Probe Assertion Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probe Assertion Check": {
+      "main": [
+        [
+          {
+            "node": "Terminal Step Gate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Double-Loop Fallback Routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Double-Loop Fallback Routing": {
+      "main": [
+        [
+          {
+            "node": "Dynamic Step Resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Terminal Step Gate": {
+      "main": [
+        [
+          {
+            "node": "Compilation Complete",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Increment Loop Index",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment Loop Index": {
+      "main": [
+        [
+          {
+            "node": "Dynamic Step Resolver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionTimeout": 3600
+  },
+  "id": "sst_master_cyclic_loop_v2_3",
+  "meta": {
+    "instanceId": "prod-vps-sst-factory"
+  }
+}

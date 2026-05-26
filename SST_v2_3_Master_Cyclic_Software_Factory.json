@@ -1,5 +1,5 @@
 {
-  "name": "SST_v2.3_Dynamic_Master_Software_Factory",
+  "name": "SST_v2.3_Verbatim_Compliant_Master_Software_Factory",
   "nodes": [
     {
       "parameters": {
@@ -11,7 +11,10 @@
       "name": "L0 Webhook Ingest",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 1,
-      "position": [0, 340]
+      "position": [
+        -180,
+        340
+      ]
     },
     {
       "parameters": {
@@ -47,13 +50,15 @@
       "name": "Initialize Factory State",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [200, 340]
+      "position": [
+        20,
+        340
+      ]
     },
     {
       "parameters": {
         "method": "GET",
         "url": "http://localhost:5000/api/registry/sync",
-        "authentication": "none",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -69,7 +74,10 @@
       "name": "7.2 DARL Registry Sync",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [420, 340]
+      "position": [
+        220,
+        340
+      ]
     },
     {
       "parameters": {
@@ -94,7 +102,10 @@
       "name": "Master Layer Cycle Gate",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [640, 340]
+      "position": [
+        460,
+        340
+      ]
     },
     {
       "parameters": {
@@ -103,8 +114,11 @@
       "id": "v23-node-step-resolver",
       "name": "SST v2.3 Verbatim Build Resolver",
       "type": "n8n-nodes-base.code",
-      "typeVersion\": 2,
-      "position": [880, 220]
+      "typeVersion": 2,
+      "position": [
+        700,
+        220
+      ]
     },
     {
       "parameters": {
@@ -145,7 +159,10 @@
       "name": "Phase Router Engine",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 1,
-      "position": [1120, 220]
+      "position": [
+        940,
+        220
+      ]
     },
     {
       "parameters": {
@@ -160,7 +177,10 @@
       "name": "Execute Phase A Governance",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1380, 60]
+      "position": [
+        1200,
+        60
+      ]
     },
     {
       "parameters": {
@@ -175,7 +195,10 @@
       "name": "Execute Phase B Generation",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1380, 180]
+      "position": [
+        1200,
+        180
+      ]
     },
     {
       "parameters": {
@@ -192,7 +215,10 @@
       "name": "Execute Phase C Verification",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1380, 300]
+      "position": [
+        1200,
+        300
+      ]
     },
     {
       "parameters": {
@@ -207,7 +233,10 @@
       "name": "Execute Phase D Self Audit",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1380, 420]
+      "position": [
+        1200,
+        420
+      ]
     },
     {
       "parameters": {
@@ -241,7 +270,10 @@
       "name": "SST Probe Assertion Gate",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1680, 240]
+      "position": [
+        1500,
+        240
+      ]
     },
     {
       "parameters": {
@@ -266,7 +298,10 @@
       "name": "Terminal Step Gate",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1940, 160]
+      "position": [
+        1760,
+        160
+      ]
     },
     {
       "parameters": {
@@ -294,7 +329,10 @@
       "name": "Compile Verification Success",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [2180, 240]
+      "position": [
+        2000,
+        240
+      ]
     },
     {
       "parameters": {
@@ -309,7 +347,10 @@
       "name": "Section 4 ER Matrix Persistence",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [1940, 360]
+      "position": [
+        1760,
+        360
+      ]
     },
     {
       "parameters": {
@@ -324,7 +365,10 @@
       "name": "7.5 Double-Loop Cognitive Engine",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
-      "position": [2180, 360]
+      "position": [
+        2000,
+        360
+      ]
     },
     {
       "parameters": {
@@ -356,7 +400,10 @@
       "name": "Context Buffer Injector",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [2420, 360]
+      "position": [
+        2240,
+        360
+      ]
     },
     {
       "parameters": {
@@ -368,7 +415,10 @@
       "name": "Build Run Success Final Report",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [2180, 80]
+      "position": [
+        2000,
+        80
+      ]
     }
   ],
   "connections": {
@@ -550,7 +600,7 @@
       "main": [
         [
           {
-            "node": "7.2 DARL Registry Sync",
+            "node": "Master Layer Cycle Gate",
             "type": "main",
             "index": 0
           }
@@ -583,7 +633,7 @@
       "main": [
         [
           {
-            "node": "7.2 DARL Registry Sync",
+            "node": "Master Layer Cycle Gate",
             "type": "main",
             "index": 0
           }
@@ -594,7 +644,7 @@
   "settings": {
     "executionTimeout": 3600
   },
-  "id": "sst_v23_canonical_master_factory",
+  "id": "sst_v23_verbatim_master_factory",
   "meta": {
     "instanceId": "prod-vps-sst-factory-v23"
   }

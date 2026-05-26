@@ -122,48 +122,38 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "string": [
+        "dataType": "string",
+        "value1": "={{ $json.layer_phase_name }}",
+        "rules": {
+          "rules": [
             {
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "GOVERNANCE"
+              "value2": "GOVERNANCE",
+              "output": 0
             },
             {
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "INGEST"
-            }
-          ],
-          "combinator": "or"
-        },
-        "outputs": {
-          "string": [
-            {
-              "displayName": "Governance & Ingest Phase",
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "GOVERNANCE"
+              "value2": "INGEST",
+              "output": 0
             },
             {
-              "displayName": "Generation Phase",
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "GENERATION"
+              "value2": "GENERATION",
+              "output": 1
             },
             {
-              "displayName": "Verification Phase",
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "VERIFICATION"
+              "value2": "VERIFICATION",
+              "output": 2
             },
             {
-              "displayName": "Audit Phase",
-              "value1": "={{ $json.layer_phase_name }}",
-              "value2": "AUDIT"
+              "value2": "AUDIT",
+              "output": 3
             }
           ]
-        }
+        },
+        "options": {}
       },
       "id": "v23-node-phase-router",
       "name": "Phase Router Engine",
       "type": "n8n-nodes-base.switch",
-      "typeVersion": 1,
+      "typeVersion": 3,
       "position": [
         880,
         220
@@ -183,8 +173,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1120,
-        60
+        1140,
+        40
       ]
     },
     {
@@ -201,8 +191,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1120,
-        200
+        1140,
+        160
       ]
     },
     {
@@ -221,8 +211,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1120,
-        340
+        1140,
+        280
       ]
     },
     {
@@ -239,8 +229,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1120,
-        480
+        1140,
+        400
       ]
     },
     {
@@ -276,8 +266,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1440,
-        260
+        1460,
+        220
       ]
     },
     {
@@ -304,8 +294,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1700,
-        180
+        1720,
+        140
       ]
     },
     {
@@ -335,8 +325,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
       "position": [
-        1940,
-        260
+        1960,
+        220
       ]
     },
     {
@@ -353,8 +343,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1700,
-        380
+        1720,
+        340
       ]
     },
     {
@@ -371,8 +361,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1940,
-        380
+        1960,
+        340
       ]
     },
     {
@@ -406,8 +396,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
       "position": [
-        2180,
-        380
+        2200,
+        340
       ]
     },
     {
@@ -421,8 +411,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
       "position": [
-        1940,
-        60
+        1960,
+        20
       ]
     }
   ],
@@ -525,7 +515,7 @@
       "main": [
         [
           {
-            "node": "Execute Phase B Generation",
+            "node": "SST Probe Assertion Gate",
             "type": "main",
             "index": 0
           }
@@ -536,7 +526,7 @@
       "main": [
         [
           {
-            "node": "Execute Phase C Verification",
+            "node": "SST Probe Assertion Gate",
             "type": "main",
             "index": 0
           }
@@ -547,7 +537,7 @@
       "main": [
         [
           {
-            "node": "Execute Phase D Self Audit",
+            "node": "SST Probe Assertion Gate",
             "type": "main",
             "index": 0
           }

@@ -1,0 +1,226 @@
+{
+  "name": "USS v1.9 Automated In-Place Migration Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "uss-v1-9-migration-start",
+        "options": {}
+      },
+      "id": "webhook-trigger-node",
+      "name": "L0 Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            { "name": "current_layer_index", "value": 0 },
+            { "name": "iteration_no", "value": 1 }
+          ],
+          "string": [
+            { "name": "execution_phase", "value": "UI_LAYOUT" }
+          ],
+          "array": [
+            { "name": "failure_taxonomy", "value": [] },
+            { "name": "correction_constraints", "value": [] }
+          ]
+        }
+      },
+      "id": "telemetry-init-node",
+      "name": "Initialize Telemetry Variables",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [320, 300]
+    },
+    {
+      "parameters": {
+        "dataType": "number",
+        "value1": "={{ $json.current_layer_index }}",
+        "rules": {
+          "rules": [
+            { "value2": 9, "operation": "smaller" },
+            { "value2": 9, "operation": "equal" }
+          ]
+        }
+      },
+      "id": "layer-switch-gate",
+      "name": "Master Layer Cycle Gate",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [540, 300]
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemPrompt": "You are the Product Architect Agent executing strictly under USS v1.9 and SUPRA-METARULES v5.6. Ingest the specification metadata for Layer Index: {{ $json.current_layer_index }}. Current Loop Phase: {{ $json.execution_phase }}. Output only valid file code modifications. Do not add narrative explanations. Ensure compliance with the sequential integer version stepping rules and the minimum 20-character comment validation rules constraint."
+        }
+      },
+      "id": "spec-ingest-model-node",
+      "name": "Ingest Target Specification",
+      "type": "n8n-nodes-base.advancedAi",
+      "typeVersion": 1,
+      "position": [760, 160]
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-3.5-sonnet",
+        "options": {
+          "temperature": 0,
+          "maxTokens": 4096
+        }
+      },
+      "id": "openrouter-provider-node",
+      "name": "OpenRouter Model Provider",
+      "type": "n8n-nodes-base.advancedAiChatModel",
+      "typeVersion": 1,
+      "position": [760, 360]
+    },
+    {
+      "parameters": {
+        "operation": "createOrUpdate",
+        "owner": "={{ $node[\"L0 Webhook Trigger\"].json.body.repo_owner }}",
+        "repository": "={{ $node[\"L0 Webhook Trigger\"].json.body.repo_name }}",
+        "filePath": "={{ $json.code_mapping_path }}",
+        "fileContent": "={{ $json.generated_code_output }}",
+        "branch": "={{ 'feature/uss-v1-9-layer-' + $node[\"Initialize Telemetry Variables\"].json.current_layer_index }}"
+      },
+      "id": "github-injector-node",
+      "name": "GitHub Repository Injector",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [980, 160]
+    },
+    {
+      "parameters": {
+        "command": "docker exec sandbox-container sh -c '{{ $json.white_box_test_trace }}'"
+      },
+      "id": "ssh-probe-node",
+      "name": "L0 Container Execution Probe",
+      "type": "n8n-nodes-base.ssh",
+      "typeVersion": 1,
+      "position": [1200, 160]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.exitCode }}",
+              "operation": "equal",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "arbitration-if-node",
+      "name": "L0 Arbitration & Verification",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1420, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            { "name": "current_layer_index", "value": "={{ $node[\"Initialize Telemetry Variables\"].json.current_layer_index + 1 }}" },
+            { "name": "iteration_no", "value": 1 }
+          ],
+          "array": [
+            { "name": "correction_constraints", "value": [] }
+          ]
+        }
+      },
+      "id": "verification-success-node",
+      "name": "Compile Verification Success",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [1640, 160]
+    },
+    {
+      "parameters": {
+        "values": {
+          "number": [
+            { "name": "iteration_no", "value": "={{ $node[\"Initialize Telemetry Variables\"].json.iteration_no + 1 }}" }
+          ],
+          "string": [
+            { "name": "last_stderr", "value": "={{ $node[\"L0 Container Execution Probe\"].json.stderr }}" }
+          ]
+        }
+      },
+      "id": "verification-failure-node",
+      "name": "Compile Failure Diagnostics",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [1640, 440]
+    },
+    {
+      "parameters": {
+        "operation": "merge",
+        "owner": "={{ $node[\"L0 Webhook Trigger\"].json.body.repo_owner }}",
+        "repository": "={{ $node[\"L0 Webhook Trigger\"].json.body.repo_name }}",
+        "baseBranch": "main",
+        "headBranch": "={{ 'feature/uss-v1-9-layer-' + $node[\"Initialize Telemetry Variables\"].json.current_layer_index }}"
+      },
+      "id": "github-merge-node",
+      "name": "GitHub Auto-Merge Gateway",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1860, 160]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseBody": "={\n  \"status\": \"CONVERGED\",\n  \"total_layers_executed\": 9,\n  \"telemetry_log_index\": \"SUCCESS\"\n}"
+        }
+      },
+      "id": "webhook-respond-node",
+      "name": "Build Run Success Final Report",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [760, 520]
+    }
+  ],
+  "connections": {
+    "L0 Webhook Trigger": {
+      "main": [[{ "node": "Initialize Telemetry Variables", "type": "main", "index": 0 }]]
+    },
+    "Initialize Telemetry Variables": {
+      "main": [[{ "node": "Master Layer Cycle Gate", "type": "main", "index": 0 }]]
+    },
+    "Master Layer Cycle Gate": {
+      "main": [
+        [{ "node": "Ingest Target Specification", "type": "main", "index": 0 }],
+        [{ "node": "Build Run Success Final Report", "type": "main", "index": 1 }]
+      ]
+    },
+    "Ingest Target Specification": {
+      "main": [[{ "node": "GitHub Repository Injector", "type": "main", "index": 0 }]]
+    },
+    "OpenRouter Model Provider": {
+      "ai_languageModel": [[{ "node": "Ingest Target Specification", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "GitHub Repository Injector": {
+      "main": [[{ "node": "L0 Container Execution Probe", "type": "main", "index": 0 }]]
+    },
+    "L0 Container Execution Probe": {
+      "main": [[{ "node": "L0 Arbitration & Verification", "type": "main", "index": 0 }]]
+    },
+    "L0 Arbitration & Verification": {
+      "main": [
+        [{ "node": "Compile Verification Success", "type": "main", "index": 0 }],
+        [{ "node": "Compile Failure Diagnostics", "type": "main", "index": 1 }]
+      ]
+    },
+    "Compile Verification Success": {
+      "main": [[{ "node": "GitHub Auto-Merge Gateway", "type": "main", "index": 0 }]]
+    },
+    "GitHub Auto-Merge Gateway": {
+      "main": [[{ "node": "Master Layer Cycle Gate", "type": "main", "index": 0 }]]
+    },
+    "Compile Failure Diagnostics": {
+      "main": [[{ "node": "Master Layer Cycle Gate", "type": "main", "index": 0 }]]
+    }
+  }
+}

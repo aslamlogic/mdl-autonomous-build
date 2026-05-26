@@ -1,5 +1,5 @@
 {
-  "name": "USS v1.9 Automated In-Place Migration Engine",
+  "name": "USS v1.9 Automated In-Place Migration Engine - Validated",
   "nodes": [
     {
       "parameters": {
@@ -38,6 +38,9 @@
       "parameters": {
         "dataType": "number",
         "value1": "={{ $json.current_layer_index }}",
+        "options": {
+          "fallbackOutput": "none"
+        },
         "rules": {
           "rules": [
             { "value2": 9, "operation": "smaller" },

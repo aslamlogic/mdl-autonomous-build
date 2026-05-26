@@ -1,0 +1,171 @@
+{
+  "name": "USS v1.9 Master Cyclic Loop - Production with Deployment",
+  "nodes": [
+    {
+      "parameters": {
+        "events": ["push"],
+        "repoOwner": "YOUR_USERNAME",
+        "repoName": "YOUR_SPEC_REPO",
+        "branch": "main"
+      },
+      "id": "github-trigger",
+      "name": "GitHub Trigger - Spec Updated",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1.1,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://raw.githubusercontent.com/YOUR_USERNAME/YOUR_SPEC_REPO/main/specs/document-versioning-spec.md",
+        "method": "GET"
+      },
+      "id": "fetch-spec",
+      "name": "Fetch Application-Specific Spec",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "current_layer", "value": "L0_Validation" },
+            { "name": "execution_phase", "value": "SUPERVISOR" },
+            { "name": "iteration_count", "value": 0 },
+            { "name": "correction_constraints", "value": "=[]" }
+          ]
+        }
+      },
+      "id": "load-state",
+      "name": "Load Current State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [620, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "target_layer", "value": "={{ $json.current_layer }}" }
+          ]
+        }
+      },
+      "id": "ingest",
+      "name": "Stage 1: Ingest Layer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [840, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "method": "POST",
+        "jsonParameters": true,
+        "bodyParametersJson": "={{ {\n  \"model\": \"anthropic/claude-3.5-sonnet\",\n  \"messages\": [\n    {\"role\": \"system\", \"content\": \"You are building the Document Versioning Workflow using USS v1.9. Current layer: \" + $json.target_layer + \". Generate clean production code only.\"},\n    {\"role\": \"user\", \"content\": \"Task: \" + $json.target_layer + \"\\nPrevious errors: \" + JSON.stringify($json.correction_constraints || [])} \n  ],\n  \"temperature\": 0.0\n} }}"
+      },
+      "id": "execute",
+      "name": "Stage 2: Execute (OpenRouter)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1060, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "generated_code", "value": "={{ $json.choices[0].message.content }}" }
+          ]
+        }
+      },
+      "id": "prepare-validation",
+      "name": "Prepare Validation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1280, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.validation_result }}", "operation": "equals", "value2": "PASS" }
+          ]
+        }
+      },
+      "id": "decision-gate",
+      "name": "Stage 4: L0 Decision Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1500, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "correction_constraints", "value": "={{ [...($json.correction_constraints || []), 'Failed at ' + $json.current_layer] }}" }
+          ]
+        }
+      },
+      "id": "self-correct",
+      "name": "Stage 4A: Self-Correct",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1280, 480]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            { "name": "current_layer", "value": "={{ ['L0_Validation','L1_Provisioning','L2_UI_Presentation','L3_UI_State','L4_Spec','L5_Governance','L6_Functional','L7_Deployment','L8_Documentation'].indexOf($json.current_layer) + 1 < 9 ? ['L0_Validation','L1_Provisioning','L2_UI_Presentation','L3_UI_State','L4_Spec','L5_Governance','L6_Functional','L7_Deployment','L8_Documentation'][$json.current_layer ? ['L0_Validation','L1_Provisioning','L2_UI_Presentation','L3_UI_State','L4_Spec','L5_Governance','L6_Functional','L7_Deployment','L8_Documentation'].indexOf($json.current_layer) + 1 : 0] : 'L8_Documentation' }}" },
+            { "name": "iteration_count", "value": "={{ $json.iteration_count + 1 }}" }
+          ]
+        }
+      },
+      "id": "advance-layer",
+      "name": "Stage 4B: Advance Layer + Deploy",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1720, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            { "value1": "={{ $json.current_layer }}", "operation": "equals", "value2": "L8_Documentation" }
+          ]
+        }
+      },
+      "id": "final-check",
+      "name": "All Layers Complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1940, 300]
+    }
+  ],
+  "connections": {
+    "GitHub Trigger - Spec Updated": { "main": [[{ "node": "Fetch Application-Specific Spec", "type": "main", "index": 0 }]] },
+    "Fetch Application-Specific Spec": { "main": [[{ "node": "Load Current State", "type": "main", "index": 0 }]] },
+    "Load Current State": { "main": [[{ "node": "Stage 1: Ingest Layer", "type": "main", "index": 0 }]] },
+    "Stage 1: Ingest Layer": { "main": [[{ "node": "Stage 2: Execute (OpenRouter)", "type": "main", "index": 0 }]] },
+    "Stage 2: Execute (OpenRouter)": { "main": [[{ "node": "Prepare Validation", "type": "main", "index": 0 }]] },
+    "Prepare Validation": { "main": [[{ "node": "Stage 4: L0 Decision Gate", "type": "main", "index": 0 }]] },
+    "Stage 4: L0 Decision Gate": {
+      "main": [
+        [{ "node": "Stage 4B: Advance Layer + Deploy", "type": "main", "index": 0 }],
+        [{ "node": "Stage 4A: Self-Correct", "type": "main", "index": 0 }]
+      ]
+    },
+    "Stage 4A: Self-Correct": { "main": [[{ "node": "Stage 2: Execute (OpenRouter)", "type": "main", "index": 0 }]] },
+    "Stage 4B: Advance Layer + Deploy": { "main": [[{ "node": "All Layers Complete?", "type": "main", "index": 0 }]] },
+    "All Layers Complete?": {
+      "main": [
+        [],
+        [{ "node": "Load Current State", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

@@ -122,41 +122,13 @@
     },
     {
       "parameters": {
-        "rules": {
-          "values": [
-            {
-              "value1": "={{ $json.layer_phase_name }}",
-              "operation": "equal",
-              "value2": "GOVERNANCE"
-            },
-            {
-              "value1": "={{ $json.layer_phase_name }}",
-              "operation": "equal",
-              "value2": "INGEST"
-            },
-            {
-              "value1": "={{ $json.layer_phase_name }}",
-              "operation": "equal",
-              "value2": "GENERATION"
-            },
-            {
-              "value1": "={{ $json.layer_phase_name }}",
-              "operation": "equal",
-              "value2": "VERIFICATION"
-            },
-            {
-              "value1": "={{ $json.layer_phase_name }}",
-              "operation": "equal",
-              "value2": "AUDIT"
-            }
-          ]
-        },
-        "options": {}
+        "mode": "runOnceForEachItem",
+        "jsCode": "const phase = $json.layer_phase_name;\n\n// Structural Multi-Output Allocation Array Strategy\n// Output 0 -> GOVERNANCE / INGEST\n// Output 1 -> GENERATION\n// Output 2 -> VERIFICATION\n// Output 3 -> AUDIT\n\nif (phase === \"GOVERNANCE\" || phase === \"INGEST\") {\n  return [[$json], [], [], []];\n} else if (phase === \"GENERATION\") {\n  return [[], [$json], [], []];\n} else if (phase === \"VERIFICATION\") {\n  return [[], [], [$json], []];\n} else if (phase === \"AUDIT\") {\n  return [[], [], [], [$json]];\n}\n\nreturn [[], [], [], []];"
       },
       "id": "v23-node-phase-router",
       "name": "Phase Router Engine",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         880,
         220
@@ -484,13 +456,6 @@
     },
     "Phase Router Engine": {
       "main": [
-        [
-          {
-            "node": "Execute Phase A Governance",
-            "type": "main",
-            "index": 0
-          }
-        ],
         [
           {
             "node": "Execute Phase A Governance",

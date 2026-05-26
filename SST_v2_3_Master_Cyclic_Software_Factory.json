@@ -109,103 +109,35 @@
     },
     {
       "parameters": {
-        "jsCode": "const sst_v23_build_order = {\n  1: { phase: \"GOVERNANCE\", name: \"P0 Governing Arbitration Adjudication Gate\", file: \"arbitration_engine.py\" },\n  2: { phase: \"INGEST\", name: \"L1 UI Spec Upload Panel Alignment\", file: \"frontend/spec_upload.tsx\" },\n  3: { phase: \"INGEST\", name: \"L1 UI Build Dashboard Telemetry Display\", file: \"frontend/dashboard.tsx\" },\n  4: { phase: \"INGEST\", name: \"L1 UI Fault Inspection Panel Hook\", file: \"frontend/fault_panel.tsx\" },\n  5: { phase: \"INGEST\", name: \"L1 UI Repository/Deployment Panel Link\", file: \"frontend/deploy_panel.tsx\" },\n  6: { phase: \"GOVERNANCE\", name: \"Normalize Specification Array Structure\", file: \"spec_normalizer.py\" },\n  7: { phase: \"GOVERNANCE\", name: \"Retrieve Active Governance Rulesets\", file: \"smr_service.py\" },\n  8: { phase: \"GOVERNANCE\", name: \"Validate Governance Framework Availability\", file: \"smr_registry.py\" },\n  9: { phase: \"GOVERNANCE\", name: \"Enforce Governance Pre-flight Compilations\", file: \"governance_filter.py\" },\n  10: { phase: \"GENERATION\", name: \"Assemble Generation Prompt Architecture\", file: \"prompt_builder.py\" },\n  11: { phase: \"GENERATION\", name: \"Preserve Output File Contract Constraints\", file: \"prompt_contracts.py\" },\n  12: { phase: \"GENERATION\", name: \"Generate Candidate Code Bundles\", file: \"llm_interface.py\" },\n  13: { phase: \"GENERATION\", name: \"Support Secondary Validation Critique Pass\", file: \"routing_service.py\" },\n  14: { phase: \"GENERATION\", name: \"Resolve Multi-model Engineering Conflict\", file: \"arbitration_engine.py\" },\n  15: { phase: \"VERIFICATION\", name: \"Execute Rigid Local Container Syntax Linting\", file: \"evaluator.py\" },\n  16: { phase: \"VERIFICATION\", name: \"Dependency Integrity Path Validation Check\", file: \"environment_checker.py\" },\n  17: { phase: \"VERIFICATION\", name: \"Structural FastAPI Context Route Verification\", file: \"evaluator.py\" },\n  18: { phase: \"AUDIT\", name: \"L14 Self-Audit Framework Verification\", file: \"self_audit.py\" }\n};\n\nconst activeIdx = $node[\"Initialize Factory State\"].json.current_layer_index;\nconst resolved = sst_v23_build_order[activeIdx] || { phase: \"TERMINATE\", name: \"RUN_COMPLETE\", file: \"none\" };\n\nreturn [{\n  json: {\n    auth_spec_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_SPEC_POINTER,\n    auth_rules_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_RULES_POINTER,\n    arc_lock: $node[\"7.2 DARL Registry Sync\"].json.body.ARC_LOCK,\n    layer_phase_name: resolved.phase,\n    target_operation_name: resolved.name,\n    target_file_path: resolved.file\n  }\n}];"
+        "jsCode": "const sst_v23_build_order = {\n  1: { phase: \"GOVERNANCE\", url_route: \"governance/preflight\", name: \"P0 Governing Arbitration Adjudication Gate\", file: \"arbitration_engine.py\" },\n  2: { phase: \"INGEST\", url_route: \"governance/preflight\", name: \"L1 UI Spec Upload Panel Alignment\", file: \"frontend/spec_upload.tsx\" },\n  3: { phase: \"INGEST\", url_route: \"governance/preflight\", name: \"L1 UI Build Dashboard Telemetry Display\", file: \"frontend/dashboard.tsx\" },\n  4: { phase: \"INGEST\", url_route: \"governance/preflight\", name: \"L1 UI Fault Inspection Panel Hook\", file: \"frontend/fault_panel.tsx\" },\n  5: { phase: \"INGEST\", url_route: \"governance/preflight\", name: \"L1 UI Repository/Deployment Panel Link\", file: \"frontend/deploy_panel.tsx\" },\n  6: { phase: \"GOVERNANCE\", url_route: \"governance/preflight\", name: \"Normalize Specification Array Structure\", file: \"spec_normalizer.py\" },\n  7: { phase: \"GOVERNANCE\", url_route: \"governance/preflight\", name: \"Retrieve Active Governance Rulesets\", file: \"smr_service.py\" },\n  8: { phase: \"GOVERNANCE\", url_route: \"governance/preflight\", name: \"Validate Governance Framework Availability\", file: \"smr_registry.py\" },\n  9: { phase: \"GOVERNANCE\", url_route: \"governance/preflight\", name: \"Enforce Governance Pre-flight Compilations\", file: \"governance_filter.py\" },\n  10: { phase: \"GENERATION\", url_route: \"generation/consensus-mesh\", name: \"Assemble Generation Prompt Architecture\", file: \"prompt_builder.py\" },\n  11: { phase: \"GENERATION\", url_route: \"generation/consensus-mesh\", name: \"Preserve Output File Contract Constraints\", file: \"prompt_contracts.py\" },\n  12: { phase: \"GENERATION\", url_route: \"generation/consensus-mesh\", name: \"Generate Candidate Code Bundles\", file: \"llm_interface.py\" },\n  13: { phase: \"GENERATION\", url_route: \"generation/consensus-mesh\", name: \"Support Secondary Validation Critique Pass\", file: \"routing_service.py\" },\n  14: { phase: \"GENERATION\", url_route: \"generation/consensus-mesh\", name: \"Resolve Multi-model Engineering Conflict\", file: \"arbitration_engine.py\" },\n  15: { phase: \"VERIFICATION\", url_route: \"verification/isolated-probe\", name: \"Execute Rigid Local Container Syntax Linting\", file: \"evaluator.py\" },\n  16: { phase: \"VERIFICATION\", url_route: \"verification/isolated-probe\", name: \"Dependency Integrity Path Validation Check\", file: \"environment_checker.py\" },\n  17: { phase: \"VERIFICATION\", url_route: \"verification/isolated-probe\", name: \"Structural FastAPI Context Route Verification\", file: \"evaluator.py\" },\n  18: { phase: \"AUDIT\", url_route: \"audit/self-verify\", name: \"L14 Self-Audit Framework Verification\", file: \"self_audit.py\" }\n};\n\nconst activeIdx = $node[\"Initialize Factory State\"].json.current_layer_index;\nconst resolved = sst_v23_build_order[activeIdx] || { phase: \"TERMINATE\", url_route: \"null\", name: \"RUN_COMPLETE\", file: \"none\" };\n\nreturn [{\n  json: {\n    auth_spec_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_SPEC_POINTER,\n    auth_rules_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_RULES_POINTER,\n    arc_lock: $node[\"7.2 DARL Registry Sync\"].json.body.ARC_LOCK,\n    layer_phase_name: resolved.phase,\n    target_url_endpoint: \"http://localhost:5000/api/v23/\" + resolved.url_route,\n    target_operation_name: resolved.name,\n    target_file_path: resolved.file\n  }\n}];"
       },
       "id": "v23-node-step-resolver",
       "name": "SST v2.3 Verbatim Build Resolver",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        640,
-        220
-      ]
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const phase = $json.layer_phase_name;\n\n// Structural Multi-Output Allocation Array Strategy\n// Output 0 -> GOVERNANCE / INGEST\n// Output 1 -> GENERATION\n// Output 2 -> VERIFICATION\n// Output 3 -> AUDIT\n\nif (phase === \"GOVERNANCE\" || phase === \"INGEST\") {\n  return [[$json], [], [], []];\n} else if (phase === \"GENERATION\") {\n  return [[], [$json], [], []];\n} else if (phase === \"VERIFICATION\") {\n  return [[], [], [$json], []];\n} else if (phase === \"AUDIT\") {\n  return [[], [], [], [$json]];\n}\n\nreturn [[], [], [], []];"
-      },
-      "id": "v23-node-phase-router",
-      "name": "Phase Router Engine",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        880,
-        220
+        680,
+        340
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "http://localhost:5000/api/v23/governance/preflight",
+        "url": "={{ $json.target_url_endpoint }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"step_index\": {{ $node[\"Initialize Factory State\"].json.current_layer_index }},\n  \"operation\": \"{{ $json.target_operation_name }}\",\n  \"file_target\": \"{{ $json.target_file_path }}\",\n  \"specification\": {{ JSON.stringify($node[\"Initialize Factory State\"].json.specification_payload) }},\n  \"rules_pointer\": \"{{ $json.auth_rules_pointer }}\"\n}",
-        "options": {}
-      },
-      "id": "v23-node-http-governance",
-      "name": "Execute Phase A Governance",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        1140,
-        40
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:5000/api/v23/generation/consensus-mesh",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"step_index\": {{ $node[\"Initialize Factory State\"].json.current_layer_index }},\n  \"operation\": \"{{ $json.target_operation_name }}\",\n  \"file_target\": \"{{ $json.target_file_path }}\",\n  \"spec_pointer\": \"{{ $json.auth_spec_pointer }}\",\n  \"cognitive_buffer\": {{ JSON.stringify($node[\"Initialize Factory State\"].json.cognitive_context_buffer) }},\n  \"governing_state\": \"{{ $node[\"Initialize Factory State\"].json.governing_variable_state }}\"\n}",
-        "options": {}
-      },
-      "id": "v23-node-http-generation",
-      "name": "Execute Phase B Generation",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        1140,
-        180
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:5000/api/v23/verification/isolated-probe",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"step_index\": {{ $node[\"Initialize Factory State\"].json.current_layer_index }},\n  \"operation\": \"{{ $json.target_operation_name }}\",\n  \"file_target\": \"{{ $json.target_file_path }}\",\n  \"candidate_bundle_id\": \"{{ $node[\"Execute Phase B Generation\"].json.body.candidate_id || 'null' }}\"\n}",
+        "jsonBody": "={\n  \"step_index\": {{ $node[\"Initialize Factory State\"].json.current_layer_index }},\n  \"operation\": \"{{ $json.target_operation_name }}\",\n  \"file_target\": \"{{ $json.target_file_path }}\",\n  \"specification\": {{ JSON.stringify($node[\"Initialize Factory State\"].json.specification_payload) }},\n  \"rules_pointer\": \"{{ $json.auth_rules_pointer }}\",\n  \"spec_pointer\": \"{{ $json.auth_spec_pointer }}\",\n  \"cognitive_buffer\": {{ JSON.stringify($node[\"Initialize Factory State\"].json.cognitive_context_buffer) }},\n  \"governing_state\": \"{{ $node[\"Initialize Factory State\"].json.governing_variable_state }}\"\n}",
         "options": {
           "failOnHttpErrorState": false
         }
       },
-      "id": "v23-node-http-verification",
-      "name": "Execute Phase C Verification",
+      "id": "v23-node-dynamic-http-executor",
+      "name": "Execute Isolated Phase Step",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1140,
-        320
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://localhost:5000/api/v23/audit/self-verify",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"step_index\": {{ $node[\"Initialize Factory State\"].json.current_layer_index }},\n  \"operation\": \"{{ $json.target_operation_name }}\",\n  \"spec_pointer\": \"{{ $json.auth_spec_pointer }}\"\n}",
-        "options": {}
-      },
-      "id": "v23-node-http-audit",
-      "name": "Execute Phase D Self Audit",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.1,
-      "position": [
-        1140,
-        460
+        940,
+        340
       ]
     },
     {
@@ -241,8 +173,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1460,
-        220
+        1220,
+        340
       ]
     },
     {
@@ -269,8 +201,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        1720,
-        140
+        1480,
+        220
       ]
     },
     {
@@ -300,7 +232,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
       "position": [
-        1960,
+        1740,
         220
       ]
     },
@@ -318,8 +250,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1720,
-        340
+        1480,
+        460
       ]
     },
     {
@@ -336,8 +268,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.1,
       "position": [
-        1960,
-        340
+        1740,
+        460
       ]
     },
     {
@@ -371,8 +303,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
       "position": [
-        2200,
-        340
+        2020,
+        460
       ]
     },
     {
@@ -386,7 +318,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
       "position": [
-        1960,
+        1740,
         20
       ]
     }
@@ -447,79 +379,14 @@
       "main": [
         [
           {
-            "node": "Phase Router Engine",
+            "node": "Execute Isolated Phase Step",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Phase Router Engine": {
-      "main": [
-        [
-          {
-            "node": "Execute Phase A Governance",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Execute Phase B Generation",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Execute Phase C Verification",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Execute Phase D Self Audit",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Execute Phase A Governance": {
-      "main": [
-        [
-          {
-            "node": "SST Probe Assertion Gate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Execute Phase B Generation": {
-      "main": [
-        [
-          {
-            "node": "SST Probe Assertion Gate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Execute Phase C Verification": {
-      "main": [
-        [
-          {
-            "node": "SST Probe Assertion Gate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Execute Phase D Self Audit": {
+    "Execute Isolated Phase Step": {
       "main": [
         [
           {

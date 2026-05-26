@@ -87,7 +87,7 @@
             {
               "id": "assert_max_steps",
               "leftValue": "={{ $node[\"Initialize Factory State\"].json.current_layer_index }}",
-              "rightValue": 18,
+              "rightValue": 19,
               "operator": {
                 "type": "number",
                 "operation": "lessThan"
@@ -109,7 +109,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const sst_v23_build_order = {\n  1: { phase: \"INGEST\", name: \"L1 UI Spec Upload Panel Alignment\", file: \"frontend/spec_upload.tsx\" },\n  2: { phase: \"INGEST\", name: \"L1 UI Build Dashboard Telemetry Display\", file: \"frontend/dashboard.tsx\" },\n  3: { phase: \"INGEST\", name: \"L1 UI Fault Inspection Panel Hook\", file: \"frontend/fault_panel.tsx\" },\n  4: { phase: \"INGEST\", name: \"L1 UI Repository/Deployment Panel Link\", file: \"frontend/deploy_panel.tsx\" },\n  5: { phase: \"GOVERNANCE\", name: \"Normalize Specification Array Structure\", file: \"spec_normalizer.py\" },\n  6: { phase: \"GOVERNANCE\", name: \"Retrieve Active Governance Rulesets\", file: \"smr_service.py\" },\n  7: { phase: \"GOVERNANCE\", name: \"Validate Governance Framework Availability\", file: \"smr_registry.py\" },\n  8: { phase: \"GOVERNANCE\", name: \"Enforce Governance Pre-flight Compilations\", file: \"governance_filter.py\" },\n  9: { phase: \"GENERATION\", name: \"Assemble Generation Prompt Architecture\", file: \"prompt_builder.py\" },\n  10: { phase: \"GENERATION\", name: \"Preserve Output File Contract Constraints\", file: \"prompt_contracts.py\" },\n  11: { phase: \"GENERATION\", name: \"Generate Candidate Code Bundles\", file: \"llm_interface.py\" },\n  12: { phase: \"GENERATION\", name: \"Support Secondary Validation Critique Pass\", file: \"routing_service.py\" },\n  13: { phase: \"GENERATION\", name: \"Resolve Multi-model Engineering Conflict\", file: \"arbitration_engine.py\" },\n  14: { phase: \"VERIFICATION\", name: \"Execute Rigid Local Container Syntax Linting\", file: \"evaluator.py\" },\n  15: { phase: \"VERIFICATION\", name: \"Dependency Integrity Path Validation Check\", file: \"environment_checker.py\" },\n  16: { phase: \"VERIFICATION\", name: \"Structural FastAPI Context Route Verification\", file: \"evaluator.py\" },\n  17: { phase: \"AUDIT\", name: \"L14 Self-Audit Framework Verification\", file: \"self_audit.py\" }\n};\n\nconst activeIdx = $node[\"Initialize Factory State\"].json.current_layer_index;\nconst resolved = sst_v23_build_order[activeIdx] || { phase: \"TERMINATE\", name: \"RUN_COMPLETE\", file: \"none\" };\n\nreturn [{\n  json: {\n    auth_spec_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_SPEC_POINTER,\n    auth_rules_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_RULES_POINTER,\n    arc_lock: $node[\"7.2 DARL Registry Sync\"].json.body.ARC_LOCK,\n    layer_phase_name: resolved.phase,\n    target_operation_name: resolved.name,\n    target_file_path: resolved.file\n  }\n}];"
+        "jsCode": "const sst_v23_build_order = {\n  1: { phase: \"GOVERNANCE\", name: \"P0 Governing Arbitration Adjudication Gate\", file: \"arbitration_engine.py\" },\n  2: { phase: \"INGEST\", name: \"L1 UI Spec Upload Panel Alignment\", file: \"frontend/spec_upload.tsx\" },\n  3: { phase: \"INGEST\", name: \"L1 UI Build Dashboard Telemetry Display\", file: \"frontend/dashboard.tsx\" },\n  4: { phase: \"INGEST\", name: \"L1 UI Fault Inspection Panel Hook\", file: \"frontend/fault_panel.tsx\" },\n  5: { phase: \"INGEST\", name: \"L1 UI Repository/Deployment Panel Link\", file: \"frontend/deploy_panel.tsx\" },\n  6: { phase: \"GOVERNANCE\", name: \"Normalize Specification Array Structure\", file: \"spec_normalizer.py\" },\n  7: { phase: \"GOVERNANCE\", name: \"Retrieve Active Governance Rulesets\", file: \"smr_service.py\" },\n  8: { phase: \"GOVERNANCE\", name: \"Validate Governance Framework Availability\", file: \"smr_registry.py\" },\n  9: { phase: \"GOVERNANCE\", name: \"Enforce Governance Pre-flight Compilations\", file: \"governance_filter.py\" },\n  10: { phase: \"GENERATION\", name: \"Assemble Generation Prompt Architecture\", file: \"prompt_builder.py\" },\n  11: { phase: \"GENERATION\", name: \"Preserve Output File Contract Constraints\", file: \"prompt_contracts.py\" },\n  12: { phase: \"GENERATION\", name: \"Generate Candidate Code Bundles\", file: \"llm_interface.py\" },\n  13: { phase: \"GENERATION\", name: \"Support Secondary Validation Critique Pass\", file: \"routing_service.py\" },\n  14: { phase: \"GENERATION\", name: \"Resolve Multi-model Engineering Conflict\", file: \"arbitration_engine.py\" },\n  15: { phase: \"VERIFICATION\", name: \"Execute Rigid Local Container Syntax Linting\", file: \"evaluator.py\" },\n  16: { phase: \"VERIFICATION\", name: \"Dependency Integrity Path Validation Check\", file: \"environment_checker.py\" },\n  17: { phase: \"VERIFICATION\", name: \"Structural FastAPI Context Route Verification\", file: \"evaluator.py\" },\n  18: { phase: \"AUDIT\", name: \"L14 Self-Audit Framework Verification\", file: \"self_audit.py\" }\n};\n\nconst activeIdx = $node[\"Initialize Factory State\"].json.current_layer_index;\nconst resolved = sst_v23_build_order[activeIdx] || { phase: \"TERMINATE\", name: \"RUN_COMPLETE\", file: \"none\" };\n\nreturn [{\n  json: {\n    auth_spec_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_SPEC_POINTER,\n    auth_rules_pointer: $node[\"7.2 DARL Registry Sync\"].json.body.AUTH_RULES_POINTER,\n    arc_lock: $node[\"7.2 DARL Registry Sync\"].json.body.ARC_LOCK,\n    layer_phase_name: resolved.phase,\n    target_operation_name: resolved.name,\n    target_file_path: resolved.file\n  }\n}];"
       },
       "id": "v23-node-step-resolver",
       "name": "SST v2.3 Verbatim Build Resolver",
@@ -127,8 +127,13 @@
             {
               "value1": "={{ $json.layer_phase_name }}",
               "value2": "GOVERNANCE"
+            },
+            {
+              "value1": "={{ $json.layer_phase_name }}",
+              "value2": "INGEST"
             }
-          ]
+          ],
+          "combinator": "or"
         },
         "outputs": {
           "string": [
@@ -283,7 +288,7 @@
             {
               "id": "assert_terminal_step",
               "leftValue": "={{ $node[\"Initialize Factory State\"].json.current_layer_index }}",
-              "rightValue": 17,
+              "rightValue": 18,
               "operator": {
                 "type": "number",
                 "operation": "equals"
@@ -376,7 +381,7 @@
           "number": [
             {
               "name": "current_layer_index",
-              "value": 11
+              "value": 12
             },
             {
               "name": "iteration_no",
@@ -408,7 +413,7 @@
     {
       "parameters": {
         "options": {
-          "responseBody": "{\n  \"status\": \"CONVERGED_COMPLIANT\",\n  \"specification_standard\": \"SST_V2_3_VERBATIM\",\n  \"total_ordered_build_phases_executed\": 17,\n  \"governance_audit\": \"SMR_V5_6_PASSED\",\n  \"version_fluidity\": \"Debt Eliminated\"\n}"
+          "responseBody": "{\n  \"status\": \"CONVERGED_COMPLIANT\",\n  \"specification_standard\": \"SST_V2_3_VERBATIM\",\n  \"total_ordered_build_phases_executed\": 18,\n  \"governance_audit\": \"SMR_V5_6_PASSED\",\n  \"version_fluidity\": \"Debt Eliminated\"\n}"
         }
       },
       "id": "v23-node-terminal-report",
@@ -497,21 +502,21 @@
           {
             "node": "Execute Phase B Generation",
             "type": "main",
-            "index": 0
+            "index": 1
           }
         ],
         [
           {
             "node": "Execute Phase C Verification",
             "type": "main",
-            "index": 0
+            "index": 2
           }
         ],
         [
           {
             "node": "Execute Phase D Self Audit",
             "type": "main",
-            "index": 0
+            "index": 3
           }
         ]
       ]

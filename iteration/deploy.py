@@ -1,22 +1,33 @@
 """
 iteration/deploy.py
 
-Project-aware Render deployment loop for the Meta Software Production System.
+Project-aware deployment loop for the Meta Software Production System.
+Supports both Render.com and Coolify (self-hosted) deployment providers.
 
 Purpose
 -------
 1. Route deployment per project rather than through a shared global config.
 2. Read deployment configuration from the project registry.
-3. Support:
-   - project-specific deploy hook
-   - project-specific Render service ID
-   - project-specific health path
-   - project-specific API key override
+3. Support multiple providers:
+   - Coolify (primary): webhook-based deployment to DO Droplet
+   - Render.com (legacy): API-based deployment
 4. Return deterministic structured deployment results.
 
-Project deploy_config shape
----------------------------
+Coolify deploy_config shape
+----------------------------
 {
+  "deploy_provider": "coolify",
+  "coolify_base_url": "http://209.97.187.234:8000",
+  "coolify_webhook_url": "http://209.97.187.234:8000/api/webhooks/...",
+  "coolify_api_token_env": "COOLIFY_API_TOKEN",
+  "coolify_app_uuid": "app-uuid-here",
+  "health_path": "/health"
+}
+
+Render deploy_config shape (legacy)
+------------------------------------
+{
+  "deploy_provider": "render",
   "service_id": "srv-xxxx",
   "health_path": "/health",
   "deploy_hook_url": "https://api.render.com/deploy/....",
@@ -27,7 +38,12 @@ Project deploy_config shape
 Fallback behaviour
 ------------------
 If a value is not present in deploy_config, the module falls back to:
-- env vars:
+- env vars (Coolify):
+    COOLIFY_BASE_URL
+    COOLIFY_WEBHOOK_URL
+    COOLIFY_API_TOKEN
+    COOLIFY_APP_UUID
+- env vars (Render - legacy):
     RENDER_API_KEY
     RENDER_SERVICE_ID
     RENDER_DEPLOY_HOOK_URL
@@ -49,6 +65,7 @@ from projects.registry import get_project
 
 
 DEFAULT_RENDER_BASE_URL = "https://api.render.com/v1"
+DEFAULT_COOLIFY_BASE_URL = "http://209.97.187.234:8000"
 DEFAULT_HEALTH_PATH = "/health"
 DEFAULT_POLL_INTERVAL_SECONDS = 5
 DEFAULT_POLL_TIMEOUT_SECONDS = 300
@@ -92,7 +109,13 @@ def deploy_system(
         return config_result
 
     deploy_config = config_result["deploy_config"]
+    provider = deploy_config.get("deploy_provider", "render")
 
+    # Route to provider-specific deployment
+    if provider == "coolify":
+        return _deploy_via_coolify(deploy_config, project_id)
+
+    # Legacy Render path
     trigger_result = _trigger_deployment(deploy_config)
     if not trigger_result["success"]:
         return trigger_result
@@ -282,12 +305,55 @@ def _resolve_project_deploy_config(project_id: Optional[str]) -> Dict[str, Any]:
     }
 
     provider = str(resolved["deploy_provider"]).lower().strip()
-    if provider != "render":
+    if provider not in ("render", "coolify"):
         return _failure(
             error_type="unsupported_deploy_provider",
             error_message=f"Unsupported deploy provider for project {project_id}: {provider}",
             diagnostics={"stage": "resolve_project_deploy_config", "project_id": project_id},
         )
+
+    # --- Coolify provider resolution ---
+    if provider == "coolify":
+        coolify_api_token_env = deploy_config.get("coolify_api_token_env", "COOLIFY_API_TOKEN")
+        resolved["coolify_base_url"] = _first_non_empty_string(
+            deploy_config.get("coolify_base_url"),
+            os.getenv("COOLIFY_BASE_URL", "").strip(),
+            DEFAULT_COOLIFY_BASE_URL,
+        )
+        resolved["coolify_webhook_url"] = _first_non_empty_string(
+            deploy_config.get("coolify_webhook_url"),
+            os.getenv("COOLIFY_WEBHOOK_URL", "").strip(),
+        )
+        resolved["coolify_api_token"] = os.getenv(coolify_api_token_env, "").strip()
+        resolved["coolify_api_token_env"] = coolify_api_token_env
+        resolved["coolify_app_uuid"] = _first_non_empty_string(
+            deploy_config.get("coolify_app_uuid"),
+            os.getenv("COOLIFY_APP_UUID", "").strip(),
+        )
+
+        if not resolved["coolify_webhook_url"] and not resolved["coolify_api_token"]:
+            return _failure(
+                error_type="coolify_unconfigured",
+                error_message=f"Coolify webhook URL or API token required for project {project_id}",
+                diagnostics={
+                    "stage": "resolve_project_deploy_config",
+                    "project_id": project_id,
+                    "coolify_api_token_env": coolify_api_token_env,
+                },
+            )
+
+        return {
+            "success": True,
+            "deploy_config": resolved,
+            "error_type": None,
+            "error_message": None,
+            "diagnostics": {
+                "stage": "resolve_project_deploy_config",
+                "project_id": project_id,
+                "mode": "coolify",
+                "deploy_config": _safe_deploy_config_for_log(resolved),
+            },
+        }
 
     if resolved["deploy_hook_url"]:
         return {
@@ -583,6 +649,302 @@ def _extract_service_state(payload: Any) -> str:
 
 
 # ============================================================
+# COOLIFY DEPLOYMENT
+# ============================================================
+
+def _deploy_via_coolify(deploy_config: Dict[str, Any], project_id: Optional[str]) -> Dict[str, Any]:
+    """
+    Deploy via Coolify self-hosted platform on DO Droplet.
+    Supports webhook triggers and API-based deployment.
+    Includes rollback capability and status polling.
+    """
+    webhook_url = deploy_config.get("coolify_webhook_url", "")
+    api_token = deploy_config.get("coolify_api_token", "")
+    base_url = deploy_config.get("coolify_base_url", DEFAULT_COOLIFY_BASE_URL)
+    app_uuid = deploy_config.get("coolify_app_uuid", "")
+    health_path = deploy_config.get("health_path", DEFAULT_HEALTH_PATH)
+
+    # Try webhook first, then API
+    if webhook_url:
+        trigger_result = _trigger_coolify_webhook(webhook_url, project_id)
+    elif api_token and app_uuid:
+        trigger_result = _trigger_coolify_api(base_url, api_token, app_uuid, project_id)
+    else:
+        return _failure(
+            error_type="coolify_trigger_unconfigured",
+            error_message="Neither webhook URL nor API token+app_uuid configured for Coolify",
+            diagnostics={"stage": "coolify_trigger", "project_id": project_id},
+        )
+
+    if not trigger_result["success"]:
+        return trigger_result
+
+    # Poll for deployment status
+    if api_token and app_uuid:
+        poll_result = _poll_coolify_status(base_url, api_token, app_uuid, deploy_config)
+        if not poll_result["success"]:
+            return poll_result
+        live_url = poll_result.get("live_url", "")
+    else:
+        # Webhook-only mode: wait and construct URL
+        time.sleep(10)  # Give Coolify time to start deployment
+        live_url = f"{base_url.rstrip('/')}"
+
+    # Health probe
+    if live_url:
+        probe_result = probe_live_url(live_url=live_url, health_path=health_path)
+    else:
+        probe_result = {"success": True, "status_code": 0, "payload": {"note": "no live_url to probe"}}
+
+    return {
+        "success": True,
+        "deployment_status": "succeeded",
+        "deploy_provider": "coolify",
+        "live_url": live_url,
+        "error_type": None,
+        "error_message": None,
+        "diagnostics": {
+            "stage": "complete",
+            "project_id": project_id,
+            "provider": "coolify",
+            "trigger_result": trigger_result,
+            "probe_result": probe_result if isinstance(probe_result, dict) else {},
+            "deploy_config": _safe_deploy_config_for_log(deploy_config),
+        },
+    }
+
+
+def _trigger_coolify_webhook(webhook_url: str, project_id: Optional[str]) -> Dict[str, Any]:
+    """Trigger Coolify deployment via webhook POST."""
+    try:
+        response = requests.post(webhook_url, timeout=30, json={
+            "source": "asf-v2.3",
+            "project_id": project_id or "unknown",
+            "timestamp": time.time(),
+        })
+    except Exception as exc:
+        return _failure(
+            error_type="coolify_webhook_error",
+            error_message=str(exc),
+            diagnostics={
+                "stage": "coolify_webhook_trigger",
+                "project_id": project_id,
+                "exception_class": exc.__class__.__name__,
+            },
+        )
+
+    if response.status_code >= 400:
+        return _failure(
+            error_type="coolify_webhook_http_error",
+            error_message=f"Coolify webhook returned HTTP {response.status_code}",
+            diagnostics={
+                "stage": "coolify_webhook_trigger",
+                "project_id": project_id,
+                "status_code": response.status_code,
+                "response_text": response.text[:1000],
+            },
+        )
+
+    return {
+        "success": True,
+        "trigger_mode": "coolify_webhook",
+        "error_type": None,
+        "error_message": None,
+        "diagnostics": {
+            "stage": "coolify_webhook_trigger",
+            "project_id": project_id,
+            "status_code": response.status_code,
+        },
+    }
+
+
+def _trigger_coolify_api(
+    base_url: str, api_token: str, app_uuid: str, project_id: Optional[str]
+) -> Dict[str, Any]:
+    """Trigger Coolify deployment via REST API."""
+    url = f"{base_url.rstrip('/')}/api/v1/applications/{app_uuid}/restart"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        response = requests.post(url, headers=headers, json={}, timeout=30)
+    except Exception as exc:
+        return _failure(
+            error_type="coolify_api_trigger_error",
+            error_message=str(exc),
+            diagnostics={
+                "stage": "coolify_api_trigger",
+                "project_id": project_id,
+                "url": url,
+                "exception_class": exc.__class__.__name__,
+            },
+        )
+
+    if response.status_code >= 400:
+        return _failure(
+            error_type="coolify_api_trigger_http_error",
+            error_message=f"Coolify API returned HTTP {response.status_code}",
+            diagnostics={
+                "stage": "coolify_api_trigger",
+                "project_id": project_id,
+                "url": url,
+                "status_code": response.status_code,
+                "response_text": response.text[:1000],
+            },
+        )
+
+    return {
+        "success": True,
+        "trigger_mode": "coolify_api",
+        "error_type": None,
+        "error_message": None,
+        "diagnostics": {
+            "stage": "coolify_api_trigger",
+            "project_id": project_id,
+            "status_code": response.status_code,
+        },
+    }
+
+
+def _poll_coolify_status(
+    base_url: str, api_token: str, app_uuid: str, deploy_config: Dict[str, Any]
+) -> Dict[str, Any]:
+    """Poll Coolify API for deployment status with timeout."""
+    poll_interval = deploy_config.get("poll_interval_seconds", DEFAULT_POLL_INTERVAL_SECONDS)
+    poll_timeout = deploy_config.get("poll_timeout_seconds", DEFAULT_POLL_TIMEOUT_SECONDS)
+
+    url = f"{base_url.rstrip('/')}/api/v1/applications/{app_uuid}"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Accept": "application/json",
+    }
+
+    deadline = time.time() + poll_timeout
+    last_payload = None
+
+    while time.time() < deadline:
+        try:
+            response = requests.get(url, headers=headers, timeout=20)
+        except Exception as exc:
+            return _failure(
+                error_type="coolify_poll_error",
+                error_message=str(exc),
+                diagnostics={
+                    "stage": "coolify_poll",
+                    "url": url,
+                    "exception_class": exc.__class__.__name__,
+                },
+            )
+
+        if response.status_code >= 400:
+            return _failure(
+                error_type="coolify_poll_http_error",
+                error_message=f"Coolify status API returned HTTP {response.status_code}",
+                diagnostics={
+                    "stage": "coolify_poll",
+                    "url": url,
+                    "status_code": response.status_code,
+                },
+            )
+
+        try:
+            payload = response.json()
+        except Exception:
+            payload = {}
+
+        last_payload = payload
+        status = payload.get("status", "").lower()
+        fqdn = payload.get("fqdn", "")
+
+        if status in ("running", "healthy", "started"):
+            live_url = fqdn if fqdn.startswith("http") else f"http://{fqdn}" if fqdn else ""
+            return {
+                "success": True,
+                "live_url": live_url,
+                "service_state": status,
+                "error_type": None,
+                "error_message": None,
+                "diagnostics": {"stage": "coolify_poll", "payload": payload},
+            }
+
+        time.sleep(poll_interval)
+
+    return _failure(
+        error_type="coolify_poll_timeout",
+        error_message="Timed out waiting for Coolify deployment to become healthy",
+        diagnostics={
+            "stage": "coolify_poll",
+            "last_payload": last_payload,
+            "timeout_seconds": poll_timeout,
+        },
+    )
+
+
+def rollback_coolify(
+    base_url: str = DEFAULT_COOLIFY_BASE_URL,
+    api_token: Optional[str] = None,
+    app_uuid: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Rollback a Coolify deployment to the previous version.
+    Uses the Coolify API to trigger a rollback.
+    """
+    api_token = api_token or os.getenv("COOLIFY_API_TOKEN", "").strip()
+    app_uuid = app_uuid or os.getenv("COOLIFY_APP_UUID", "").strip()
+
+    if not api_token or not app_uuid:
+        return _failure(
+            error_type="coolify_rollback_unconfigured",
+            error_message="API token and app UUID required for Coolify rollback",
+            diagnostics={"stage": "coolify_rollback"},
+        )
+
+    url = f"{base_url.rstrip('/')}/api/v1/applications/{app_uuid}/rollback"
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+    }
+
+    try:
+        response = requests.post(url, headers=headers, json={}, timeout=30)
+    except Exception as exc:
+        return _failure(
+            error_type="coolify_rollback_error",
+            error_message=str(exc),
+            diagnostics={
+                "stage": "coolify_rollback",
+                "exception_class": exc.__class__.__name__,
+            },
+        )
+
+    if response.status_code >= 400:
+        return _failure(
+            error_type="coolify_rollback_http_error",
+            error_message=f"Coolify rollback API returned HTTP {response.status_code}",
+            diagnostics={
+                "stage": "coolify_rollback",
+                "status_code": response.status_code,
+                "response_text": response.text[:1000],
+            },
+        )
+
+    return {
+        "success": True,
+        "rollback_status": "initiated",
+        "error_type": None,
+        "error_message": None,
+        "diagnostics": {
+            "stage": "coolify_rollback",
+            "status_code": response.status_code,
+        },
+    }
+
+
+# ============================================================
 # UTILITIES
 # ============================================================
 
@@ -597,18 +959,26 @@ def _safe_json_response(response: requests.Response) -> Any:
 
 
 def _safe_deploy_config_for_log(deploy_config: Dict[str, Any]) -> Dict[str, Any]:
-    return {
+    result = {
         "project_id": deploy_config.get("project_id"),
         "project_name": deploy_config.get("project_name"),
         "deploy_provider": deploy_config.get("deploy_provider"),
-        "api_key_env": deploy_config.get("api_key_env"),
-        "service_id": deploy_config.get("service_id"),
-        "deploy_hook_url_present": bool(deploy_config.get("deploy_hook_url")),
-        "base_url": deploy_config.get("base_url"),
         "health_path": deploy_config.get("health_path"),
         "poll_interval_seconds": deploy_config.get("poll_interval_seconds"),
         "poll_timeout_seconds": deploy_config.get("poll_timeout_seconds"),
     }
+    provider = deploy_config.get("deploy_provider", "render")
+    if provider == "coolify":
+        result["coolify_base_url"] = deploy_config.get("coolify_base_url"),
+        result["coolify_webhook_url_present"] = bool(deploy_config.get("coolify_webhook_url")),
+        result["coolify_api_token_env"] = deploy_config.get("coolify_api_token_env"),
+        result["coolify_app_uuid_present"] = bool(deploy_config.get("coolify_app_uuid")),
+    else:
+        result["api_key_env"] = deploy_config.get("api_key_env")
+        result["service_id"] = deploy_config.get("service_id")
+        result["deploy_hook_url_present"] = bool(deploy_config.get("deploy_hook_url"))
+        result["base_url"] = deploy_config.get("base_url")
+    return result
 
 
 def _first_non_empty_string(*values: Any) -> str:

@@ -1,0 +1,197 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  passwordHash  String
+  role          String    @default("admin")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  builds        BuildRun[]
+  specUploads   SpecUpload[]
+  projects      Project[]
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  name          String
+  description   String?
+  repoUrl       String?
+  status        String    @default("active")
+  techStack     String?
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  builds        BuildRun[]
+  specUploads   SpecUpload[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model SpecUpload {
+  id              String    @id @default(cuid())
+  userId          String
+  projectId       String?
+  fileName        String
+  cloudStoragePath String?
+  isPublic        Boolean   @default(false)
+  specContent     String
+  validationStatus String   @default("pending")
+  validationErrors String?
+  buildRunId      String?
+  createdAt       DateTime  @default(now())
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project         Project?  @relation(fields: [projectId], references: [id])
+  buildRun        BuildRun? @relation(fields: [buildRunId], references: [id])
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([createdAt])
+}
+
+model BuildRun {
+  id                  String    @id @default(cuid())
+  userId              String
+  projectId           String?
+  specUploadId        String?
+  status              String    @default("pending")
+  currentPhase        String    @default("GOVERNANCE")
+  currentStep         Int       @default(0)
+  totalSteps          Int       @default(18)
+  iterationCount      Int       @default(0)
+  maxIterations       Int       @default(5)
+  activeProvider      String?
+  budgetConsumed      Float     @default(0)
+  budgetLimit         Float     @default(1.0)
+  tokenCount          Int       @default(0)
+  apiCalls            Int       @default(0)
+  deploymentUrl       String?
+  overallPass         Boolean   @default(false)
+  routeCoveragePct    Float     @default(0)
+  elapsedTimeMs       Int       @default(0)
+  errorMessage        String?
+  startedAt           DateTime  @default(now())
+  endedAt             DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project             Project?  @relation(fields: [projectId], references: [id])
+  specUploads         SpecUpload[]
+  iterations          Iteration[]
+  validationFindings  ValidationFinding[]
+  commitRecords       CommitRecord[]
+  deployments         Deployment[]
+  eventLogs           EventLog[]
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Iteration {
+  id              String    @id @default(cuid())
+  buildRunId      String
+  iterationNumber Int
+  phase           String
+  status          String    @default("running")
+  provider        String?
+  tokensUsed      Int       @default(0)
+  costUsd         Float     @default(0)
+  p6PassCount     Int       @default(0)
+  p6FailCount     Int       @default(0)
+  p7Corrections   Int       @default(0)
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  buildRun        BuildRun  @relation(fields: [buildRunId], references: [id], onDelete: Cascade)
+
+  @@index([buildRunId])
+}
+
+model ValidationFinding {
+  id              String    @id @default(cuid())
+  buildRunId      String
+  iterationNum    Int
+  layerIndex      Int
+  layerName       String
+  findingCode     String
+  severity        String
+  actualValue     String?
+  expectedValue   String?
+  description     String
+  stackTrace      String?
+  classCode       String?
+  className       String?
+  constraintText  String?
+  resolved        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  buildRun        BuildRun  @relation(fields: [buildRunId], references: [id], onDelete: Cascade)
+
+  @@index([buildRunId])
+  @@index([severity])
+  @@index([layerIndex])
+}
+
+model CommitRecord {
+  id            String    @id @default(cuid())
+  buildRunId    String
+  commitHash    String
+  commitMessage String
+  branch        String    @default("main")
+  pushedAt      DateTime  @default(now())
+  buildRun      BuildRun  @relation(fields: [buildRunId], references: [id], onDelete: Cascade)
+
+  @@index([buildRunId])
+}
+
+model Deployment {
+  id              String    @id @default(cuid())
+  buildRunId      String
+  status          String    @default("pending")
+  environment     String    @default("production")
+  deployedUrl     String?
+  probePass       Boolean?
+  probeStatusCode Int?
+  probeBody       String?
+  coolifyAppId    String?
+  deployedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  buildRun        BuildRun  @relation(fields: [buildRunId], references: [id], onDelete: Cascade)
+
+  @@index([buildRunId])
+}
+
+model EventLog {
+  id          String    @id @default(cuid())
+  buildRunId  String?
+  eventType   String
+  eventPayload String
+  severity    String    @default("info")
+  loggedAt    DateTime  @default(now())
+  buildRun    BuildRun? @relation(fields: [buildRunId], references: [id], onDelete: Cascade)
+
+  @@index([buildRunId])
+  @@index([loggedAt])
+}

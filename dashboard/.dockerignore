@@ -1,0 +1,10 @@
+node_modules
+.next
+.build
+.git
+.gitignore
+README.md
+*.md
+.env.local
+.env.development
+.DS_Store

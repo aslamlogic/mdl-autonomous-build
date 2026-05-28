@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<rect width="256" height="256" fill="#0d1117"/>
+<path d="M128 20 L220 73.33 L220 182.67 L128 236 L36 182.67 L36 73.33 Z" fill="none" stroke="#58a6ff" stroke-width="4"/>
+<text x="128" y="100" font-family="Arial, sans-serif" font-size="72" font-weight="bold" fill="#58a6ff" text-anchor="middle">ASF</text>
+</svg>

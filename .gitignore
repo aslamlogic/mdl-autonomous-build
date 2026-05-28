@@ -1,5 +1,23 @@
+# Python
 __pycache__/
 *.pyc
 .venv/
-.env
 logs/
+
+# Environment
+.env
+.env.local
+
+# Dashboard (Next.js)
+dashboard/node_modules/
+dashboard/.next/
+dashboard/.build/
+dashboard/.prisma/
+dashboard/.yarn/cache
+dashboard/.yarn/install-state.gz
+dashboard/.pnp.*
+dashboard/tsconfig.tsbuildinfo
+
+# General
+*.log
+.DS_Store

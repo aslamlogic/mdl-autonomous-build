@@ -14,6 +14,7 @@ export default withAuth(
 
 export const config = {
   matcher: [
+    '/',
     '/projects/:path*',
     '/dashboard/:path*',
     '/spec-upload/:path*',

@@ -1,0 +1,84 @@
+name: factory-ops
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    env:
+      ARTIFACTS_DIR: /tmp/probe-artifacts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate required secrets
+        run: |
+          if [ -z "${{ secrets.DO_SSH_PRIVATE_KEY }}" ] || [ -z "${{ secrets.DO_SSH_USER }}" ] || [ -z "${{ secrets.DO_SSH_HOST }}" ]; then
+            echo "ERROR: Missing required secrets: DO_SSH_PRIVATE_KEY DO_SSH_USER DO_SSH_HOST"
+            exit 2
+          fi
+
+      - name: Prepare SSH key
+        run: |
+          echo "${{ secrets.DO_SSH_PRIVATE_KEY }}" > /tmp/id_rsa
+          chmod 600 /tmp/id_rsa
+
+      - name: Copy probe to droplet
+        run: |
+          scp -o StrictHostKeyChecking=no -i /tmp/id_rsa -r monitoring/probe-agent ${{ secrets.DO_SSH_USER }}@${{ secrets.DO_SSH_HOST }}:/tmp/probe-agent
+          scp -o StrictHostKeyChecking=no -i /tmp/id_rsa monitoring/endpoints.json ${{ secrets.DO_SSH_USER }}@${{ secrets.DO_SSH_HOST }}:/tmp/probe-agent/monitoring/endpoints.json
+
+      - name: Build & run probe on droplet
+        run: |
+          ssh -o StrictHostKeyChecking=no -i /tmp/id_rsa ${{ secrets.DO_SSH_USER }}@${{ secrets.DO_SSH_HOST }} bash -s <<'EOF_REMOTE'
+set -e
+cd /tmp/probe-agent
+docker build -t probe-agent:latest .
+mkdir -p /tmp/probe-artifacts
+python3 - <<'PY'
+import json,subprocess,os
+eps = []
+try:
+  eps = json.load(open('monitoring/endpoints.json'))
+except Exception as e:
+  print("No endpoints.json or parse error:", e)
+for ep in eps:
+  key = ep.get('key','unknown')
+  url = ep.get('url')
+  if not url:
+    print("Skipping endpoint with no url:", key)
+    continue
+  print("Running probe for", key, url)
+  subprocess.run(["docker","run","--rm","-v","/tmp/probe-artifacts:/artifacts","-e",f"PROBE_ENDPOINT={url}","-e",f"PROBE_ENDPOINT_KEY={key}","probe-agent:latest"], check=True)
+print("DONE")
+PY
+tar -czf /tmp/probe-artifacts.tar.gz -C /tmp probe-artifacts || true
+EOF_REMOTE
+
+      - name: Fetch artifacts
+        run: |
+          scp -o StrictHostKeyChecking=no -i /tmp/id_rsa ${{ secrets.DO_SSH_USER }}@${{ secrets.DO_SSH_HOST }}:/tmp/probe-artifacts.tar.gz ./probe-artifacts.tar.gz || true
+
+      - name: Extract artifacts
+        if: always()
+        run: |
+          mkdir -p probe-artifacts
+          if [ -f probe-artifacts.tar.gz ]; then tar -xzf probe-artifacts.tar.gz -C probe-artifacts; fi
+          ls -la probe-artifacts || true
+
+      - name: Commit artifacts to diagnostics branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.email "autobot@yourorg"
+          git config user.name "autobot"
+          git checkout -b monitoring/probe-results || true
+          mkdir -p monitoring/probe-results
+          cp -r probe-artifacts/* monitoring/probe-results/ || true
+          git add monitoring/probe-results || true
+          git commit -m "Add multi-probe artifacts [ci]" || true
+          git push origin monitoring/probe-results || true

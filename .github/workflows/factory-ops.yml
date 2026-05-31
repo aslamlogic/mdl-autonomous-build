@@ -1,0 +1,9 @@
+name: factory-ops
+on: [workflow_dispatch, push]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-Audit Run
+        run: echo "Agent running on 209.97.187.234..."
